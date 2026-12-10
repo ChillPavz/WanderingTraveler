@@ -31,6 +31,17 @@ adds or replaces a title by shipping one PNG under our namespace, with no code.
 TITLES FROM OTHER MODS go in `art/<namespace>/<name>.png` and land at
 `textures/title/<namespace>/<name>.png`, e.g. `art/alexscaves/toxic_caves.png`.
 
+ONLY SUPPORTED MODS SHIP
+------------------------
+A mod's titles are written only once its namespace is in SUPPORTED: the art folder holds
+drafts for mods whose support is still to come, and a title in the jar is a promise on the
+store page. The ones skipped are listed.
+
+TITLES THAT EXIST FROM ONE VERSION ON
+-------------------------------------
+A biome added in a later Minecraft goes into that band's era resources instead of the shared
+tree (BAND_ONLY), so older jars do not carry an image no world of theirs can show.
+
 USAGE
     py -3 tools/make_titles.py            # writes into the monolith's shared resources
     py -3 tools/make_titles.py --check    # report only, write nothing
@@ -56,7 +67,53 @@ TARGET_PX_PER_UNIT = 24
 # 8192 is supported by every card that runs 1.20+; ours stay far below it.
 MAX_TEXTURE = 8192
 
-DIMENSIONS = {'overworld', 'the_end', 'the_nether'}
+# Report labels only: the mod looks a title up by id whether it is a biome or a dimension.
+DIMENSIONS = {'overworld', 'the_end', 'the_nether',
+              'ad_astra:moon', 'ad_astra:mars', 'ad_astra:venus', 'ad_astra:mercury',
+              'ad_astra:glacio', 'blue_skies:everbright', 'blue_skies:everdawn',
+              'eternal_starlight:starlight', 'midnight:the_midnight', 'mining_dimension:mining',
+              'deeperdarker:otherside', 'paradise_lost:paradise_lost',
+              'the_bumblezone:the_bumblezone', 'tropicraft:tropics', 'undergarden:undergarden',
+              'aether:the_aether', 'dimdungeons:dungeon_dimension', 'dimdungeons:build_dimension',
+              'twilightforest:twilight_forest', 'lostcities:lostcity', 'dimdoors:limbo'}
+
+# Namespaces whose titles ship. Add a mod here when its support is added.
+SUPPORTED = {
+    'minecraft',
+    'alexscaves',          # Alex's Caves (and its Continued and Unofficial ports): 6 cave biomes
+    'yungscavebiomes',     # YUNG's Cave Biomes: 2 cave biomes
+    'ad_astra',            # Ad Astra: 5 planet dimensions (orbits have no title)
+    'blue_skies',          # Blue Skies: 2 dimensions
+    'eternal_starlight',   # Eternal Starlight: 1 dimension
+    'midnight',            # The Midnight: 1 dimension
+    'mining_dimension',    # Advanced Mining Dimension: 1 dimension, its only biome shares the id
+    'darkerdepths',        # Darker Depths: 3 cave biomes
+    'galosphere',          # Galosphere: 3 cave biomes
+    'deeperdarker',        # Deeper and Darker: 1 dimension (The Otherside)
+    'mythicupgrades',      # Mythic Upgrades: 4 biomes (2 overworld caves, 1 Nether, 1 End)
+    'paradise_lost',       # Paradise Lost: 1 dimension
+    'the_bumblezone',      # The Bumblezone: 1 dimension
+    'tropicraft',          # Tropicraft: 1 dimension (The Tropics), a biome shares the id
+    'undergarden',         # The Undergarden: 1 dimension
+    'aether',              # The Aether: 1 dimension
+    'dimdungeons',         # Dimensional Dungeons: 2 dimensions (dungeons, personal build space)
+    'twilightforest',      # The Twilight Forest: 1 dimension
+    'lostcities',          # The Lost Cities: 1 dimension, id lostcities:lostcity
+    'dimdoors',            # Dimensional Doors: Limbo only (pockets have no title), a biome shares the id
+}
+
+# '<namespace>/<name>' -> the era resource folder (relative to the monolith) of the first band
+# that has the biome. Ice Caves is new in 26.4.
+BAND_ONLY = {
+    'minecraft/ice_caves': os.path.join('26.x', 'common', 'src', '26.4', 'resources'),
+}
+ROOT = os.path.dirname(HERE)
+
+
+def tex_root_of(key):
+    """Where a title's image goes: its band's era resources, else the shared tree."""
+    base = os.path.join(ROOT, BAND_ONLY[key], 'assets', 'wanderingtraveler') if key in BAND_ONLY else MOD
+    return os.path.join(base, 'textures', 'title')
 
 
 def trim(im):
@@ -88,6 +145,8 @@ def main():
         # The font folder is the old strip route's: it must not come back.
         shutil.rmtree(tex_root, ignore_errors=True)
         shutil.rmtree(os.path.join(MOD, 'font'), ignore_errors=True)
+        for key in BAND_ONLY:
+            shutil.rmtree(tex_root_of(key), ignore_errors=True)
 
     # art/<name>.png is a vanilla biome; art/<namespace>/<name>.png another mod's.
     sources = [('minecraft', f[:-4], os.path.join(TITLES, f))
@@ -96,10 +155,13 @@ def main():
         if os.path.isdir(os.path.join(TITLES, ns)):
             sources += [(ns, f[:-4], os.path.join(TITLES, ns, f))
                         for f in os.listdir(os.path.join(TITLES, ns)) if f.endswith('.png')]
+    skipped = sorted({ns for ns, _, _ in sources if ns not in SUPPORTED})
+    sources = [s for s in sources if s[0] in SUPPORTED]
     rows = []
     for ns, base, path in sorted(sources):
         name = base if ns == 'minecraft' else ns + ':' + base
-        tex_dir = os.path.join(tex_root, ns)
+        key = ns + '/' + base
+        tex_dir = os.path.join(tex_root_of(key), ns)
         if not check:
             os.makedirs(tex_dir, exist_ok=True)
         src = Image.open(path).convert('RGBA')
@@ -110,7 +172,8 @@ def main():
         if not check:
             im.save(os.path.join(tex_dir, base + '.png'), optimize=True)
         rows.append((name, src.size, im.size, per_unit,
-                     'dimension' if name in DIMENSIONS else 'biome'))
+                     'dimension' if name in DIMENSIONS else 'biome' if key not in BAND_ONLY
+                     else 'band ' + BAND_ONLY[key].split(os.sep)[3]))
 
     for name, s, size, per_unit, kind in rows:
         print('   %-28s %-10s %4dx%-4d -> %4dx%-4d  %5.2f px/unit'
@@ -127,9 +190,13 @@ def main():
 
     print('\n%d titles (%d dimension, %d biome), widest %d px, %.1f Mpx in total'
           % (len(rows), sum(1 for r in rows if r[4] == 'dimension'),
-             sum(1 for r in rows if r[4] == 'biome'), max(r[2][0] for r in rows),
+             sum(1 for r in rows if r[4] != 'dimension'), max(r[2][0] for r in rows),
              sum(r[2][0] * r[2][1] for r in rows) / 1e6))
     print('%s %s' % ('would write into' if check else 'wrote into', tex_root))
+    for key, where in sorted(BAND_ONLY.items()):
+        print('   %s into %s' % (key, where))
+    if skipped:
+        print('not shipped (support not added yet): %s' % ', '.join(skipped))
 
 
 if __name__ == '__main__':

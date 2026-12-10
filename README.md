@@ -5,7 +5,7 @@ than as plain text.
 
 | | |
 |---|---|
-| Minecraft | 1.20 to 1.20.1, 1.21 to 1.21.11, and 26.1 to 26.3 |
+| Minecraft | 1.20 to 1.20.1, 1.21 to 1.21.11, and 26.1 to 26.4 |
 | Loaders | Fabric, NeoForge, Forge, Quilt (untested) |
 | Environment | Client only. A server neither needs it nor knows about it |
 | Licence | All Rights Reserved. Modpacks may include an unmodified build without asking, see `LICENSE` |
@@ -14,8 +14,35 @@ An original mod. Not a fork or a port of any other project.
 
 ## What it ships
 
-67 hand made titles: every vanilla Overworld, Nether and End biome, plus the Overworld, the Nether
-and the End themselves. Dappled Forest is drawn ahead of its release.
+69 hand made titles for vanilla: every Overworld, Nether and End biome, plus the Overworld, the Nether
+and the End themselves. Ice Caves ships in the 26.4 jars only, since no older world can have it.
+
+40 more for other mods, each checked against that mod's own biome and dimension ids:
+
+| Mod | Titles |
+|---|---|
+| Alex's Caves | Magnetic Caves, Primordial Caves, Toxic Caves, Abyssal Chasm, Forlorn Hollows, Candy Cavity |
+| YUNG's Cave Biomes | Frosted Caves, Lost Caves |
+| Darker Depths | Glowshroom Forest, Molten Cavern, Sandy Catacombs |
+| Galosphere | Crystal Canyons, Lichen Caves, Pink Salt Caves |
+| Mythic Upgrades | Cold Mythic Caves, Warm Mythic Caves, Mythic Rifts, Mythic Barrens |
+| Ad Astra | Moon, Mars, Venus, Mercury, Glacio |
+| Blue Skies | Everbright, Everdawn |
+| Eternal Starlight | Starlight |
+| The Midnight | The Midnight |
+| Advanced Mining Dimension | Mining Dimension |
+| Deeper and Darker | Otherside |
+| Paradise Lost | Paradise |
+| The Bumblezone | The Bumblezone |
+| Tropicraft | Tropics |
+| The Undergarden | The Undergarden |
+| The Aether | The Aether |
+| Dimensional Dungeons | Dungeon Dimension, Build Dimension |
+| The Twilight Forest | Twilight Forest |
+| The Lost Cities | The Lost Cities |
+| Dimensional Doors | Limbo |
+
+A biome that shares its id with the dimension it sits in is announced once, as the dimension.
 
 **Every other biome still gets a title.** Anything without artwork is announced as plain text taken
 from its own translation, so modded and datapack biomes work untouched and there is no such thing as
@@ -27,6 +54,7 @@ No mixins, at all. Nothing is injected into another mod's code or into a Minecra
 
 | | Fabric | NeoForge | Forge |
 |---|---|---|---|
+| 26.4 | yes | yes | |
 | 26.1 to 26.3 | yes | yes | |
 | 1.21.11 | yes | yes | |
 | 1.21 and 1.21.1 | yes | yes | |
@@ -106,7 +134,7 @@ builds the same mod version.
 
 | Folder | Builds | Minecraft | Gradle runs on |
 |---|---|---|---|
-| `26.x` | Fabric, NeoForge | 26.1 to 26.3 | JDK 25 |
+| `26.x` | Fabric, NeoForge, two bands, see below | 26.1 to 26.4 | JDK 25 |
 | `1.21` | Fabric, NeoForge, two bands, see below | 1.21, 1.21.1 and 1.21.11 | JDK 24 |
 | `1.20.1` | Fabric, Forge | 1.20 and 1.20.1 | JDK 22 |
 
@@ -118,6 +146,13 @@ era source folders it compiles:
 |---|---|---|
 | `1.21` | Fabric, NeoForge | 1.21 to 1.21.1 |
 | `1.21.11` | Fabric, NeoForge | 1.21.11 |
+
+`26.x` works the same way, with its files in `26.x/versions/`:
+
+| `-Pmc` | Jars | Serves |
+|---|---|---|
+| `26.x` (the default) | Fabric, NeoForge | 26.1 to 26.3 |
+| `26.4` | Fabric, NeoForge | 26.4 |
 
 A jar is named after the newest version it serves, so all of them sit side by side in each loader's
 `build/libs`. The JDK is what Gradle and its plugins need to run, not what the jar targets: the
@@ -133,7 +168,7 @@ classes are compiled for the Java version Mojang requires (17 at 1.20.x, 21 at 1
 | `1.20.1/fabric+forge/` | Files both 1.20.1 loaders share, which no other band does |
 | `<folder>/common/` | Shared code that differs by version: title discovery, the tracker, the renderer |
 | `<folder>/fabric/`, `neoforge/`, `forge/` | Loader entry points |
-| `1.21/<module>/src/<era>/` | What changes shape inside 1.21.x, one folder per band |
+| `1.21/<module>/src/<era>/`, `26.x/common/src/<era>/` | What changes shape inside a folder, one folder per band |
 | `1.21/cloth-config/<era>/` | The Cloth Config data class, one source per era, compiled into every loader |
 | `<folder>/tools/audit_jar.py` | The jar audit described below |
 
@@ -151,6 +186,9 @@ From inside `1.20.1` or `26.x`:
 ./gradlew build
 py -3 tools/audit_jar.py
 ```
+
+In `26.x`, `./gradlew build -Pmc=26.4` and `py -3 tools/audit_jar.py --mc 26.4` build and audit the
+26.4 band.
 
 From inside `1.21`, every band and the audit in one go (or name the bands to build):
 
