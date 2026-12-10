@@ -9,6 +9,13 @@ base {
     archivesName = "${mod_id}-${project.name}-${minecraft_version_label}"
 }
 
+// ERA SOURCE FOLDERS. What differs between the 26.x and 26.4 bands lives in src/<era>/java and
+// src/<era>/resources of each module; the band's versions file names its era.
+(project.findProperty('eras') ?: '').toString().split(',').collect { it.trim() }.findAll { it }.each { era ->
+    sourceSets.main.java.srcDir("src/${era}/java")
+    sourceSets.main.resources.srcDir("src/${era}/resources")
+}
+
 java {
     toolchain.languageVersion = JavaLanguageVersion.of(java_version)
     withSourcesJar()

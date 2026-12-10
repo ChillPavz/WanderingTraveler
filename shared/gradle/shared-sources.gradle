@@ -13,7 +13,8 @@
 // runs on every Gradle in the repository.
 
 def prop = { String key -> project.hasProperty(key) ? project.property(key).toString() : null }
-def band = prop('version_band') ?: prop('minecraft_version_label') ?: prop('minecraft_version')
+// shares_as: a band that takes another band's shared/eras folders whole (26.4 takes 26.x's).
+def band = prop('shares_as') ?: prop('version_band') ?: prop('minecraft_version_label') ?: prop('minecraft_version')
 def module = project.name
 def shared = rootProject.file('../shared')
 

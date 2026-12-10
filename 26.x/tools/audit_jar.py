@@ -12,7 +12,7 @@ error and does not log: it just shows the player a raw translation key where an 
 name should be, and the two loader copies of the annotated class silently drift apart.
 
 USAGE
-    py -3 tools/audit_jar.py
+    py -3 tools/audit_jar.py [--mc 26.x|26.4]     (default 26.x, the band built with -Pmc)
 """
 import json
 import os
@@ -139,6 +139,28 @@ NON_SPANNING = [
      'merged into KEYBOARD at 26.3; use the KeyMapping constructor that takes no Type'),
 ]
 
+# REFERENCES THAT BELONG TO THE OTHER BAND. The blit is an era class (common/src/26.x and
+# common/src/26.4); one leaking into the wrong jar compiles nowhere it should not, but a stale
+# era folder or a mistyped `eras=` would ship the wrong one, and the 26.x lookup on 26.4 fails
+# quietly into plain text.
+NOT_IN_BAND = {
+    '26.x': [
+        ('Class', 'net/minecraft/client/gui/GuiPipeline', None, None,
+         'only exists from 26.4; the 26.4 era GuiBlit is in the 26.x jar'),
+    ],
+    '26.4': [
+        ('Class', 'net/minecraft/client/renderer/RenderPipelines', None, None,
+         'moved to client/renderer/pipeline at 26.4 and lost GUI_TEXTURED; the 26.x era '
+         'GuiBlit is in the 26.4 jar'),
+    ],
+}
+
+# Titles of biomes that exist only from one band on (tools/make_titles.py BAND_ONLY puts them in
+# that band's era resources). The band's jar must carry each; every other band's jar must not.
+BAND_TITLES = {
+    '26.4': ['minecraft/ice_caves'],
+}
+
 _CP_REF = {9: 'Fieldref', 10: 'Methodref', 11: 'InterfaceMethodref'}
 
 
@@ -182,7 +204,7 @@ def member_refs(data):
     return out
 
 
-def audit(jar_path, loader, problems):
+def audit(jar_path, loader, problems, band, props):
     zf = zipfile.ZipFile(jar_path)
     names = set(zf.namelist())
 
@@ -201,6 +223,10 @@ def audit(jar_path, loader, problems):
         for c in declared:
             if c.replace('.', '/') + '.class' not in names:
                 fail('fabric.mod.json names a missing entry point %s' % c)
+        if meta['depends'].get('minecraft') != props['fabric_minecraft_version_range']:
+            fail('fabric.mod.json declares minecraft %r, band %s says %r'
+                 % (meta['depends'].get('minecraft'), band,
+                    props['fabric_minecraft_version_range']))
         if meta.get('environment') != 'client':
             fail('fabric.mod.json environment is %r, expected "client"'
                  % meta.get('environment'))
@@ -212,6 +238,10 @@ def audit(jar_path, loader, problems):
         for line in toml.splitlines():
             if '${' in line:
                 fail('neoforge.mods.toml has an unexpanded placeholder: %s' % line.strip())
+        for key in ('neoforge_version_range', 'minecraft_version_range'):
+            if 'versionRange = "%s"' % props[key] not in toml:
+                fail('neoforge.mods.toml has no versionRange %r (%s of band %s)'
+                     % (props[key], key, band))
         svc = 'META-INF/services/com.chillpavz.wanderingtraveler.platform.services.IPlatformHelper'
         if svc not in names:
             fail('the platform service file is missing or still named after the template')
@@ -319,7 +349,8 @@ def audit(jar_path, loader, problems):
         # A parser that silently reads nothing would pass every check below.
         fail('the constant-pool reader found no reference to net/minecraft/client/Minecraft, '
              'so it is not reading the classes and the span check below proves nothing')
-    for kind, owner, member, desc, why in NON_SPANNING:
+    checks = (NON_SPANNING if band == '26.x' else []) + NOT_IN_BAND.get(band, [])
+    for kind, owner, member, desc, why in checks:
         for cls, k, o, n, d in sorted(refs):
             if k == kind and o == owner and member in (None, n) and desc in (None, d):
                 fail('%s references %s.%s%s, which does not exist on every version this jar '
@@ -363,6 +394,14 @@ def audit(jar_path, loader, problems):
                  % (image, size[1]))
         largest = max(largest, max(size))
     print('   %-10s %3d title images, largest side %d px' % (loader, len(images), largest))
+    for owner, keys in BAND_TITLES.items():
+        for key in keys:
+            path = 'assets/%s/textures/title/%s.png' % (MOD_ID, key)
+            if owner == band and path not in names:
+                fail('%s is missing: band %s is the one that ships it' % (path, band))
+            if owner != band and path in names:
+                fail('%s is in the %s jar, but that biome only exists from band %s'
+                     % (path, band, owner))
 
 
 def config_classes_match(jars, problems):
@@ -458,7 +497,25 @@ def config_annotations_match(problems):
                         'matching the source' % os.path.basename(src))
 
 
+def band_props(band):
+    path = os.path.join(ROOT, 'versions', band + '.properties')
+    if not os.path.isfile(path):
+        sys.exit('unknown band %r: no %s' % (band, path))
+    props = {}
+    for line in open(path, encoding='utf-8'):
+        line = line.strip()
+        if line and not line.startswith('#') and '=' in line:
+            k, v = line.split('=', 1)
+            props[k.strip()] = v.strip()
+    return props
+
+
 def main():
+    band = '26.x'
+    if '--mc' in sys.argv:
+        band = sys.argv[sys.argv.index('--mc') + 1]
+    props = band_props(band)
+    print('band %s' % band)
     problems = []
     found = 0
     jars = {}
@@ -470,9 +527,13 @@ def main():
         for name in sorted(os.listdir(libs)):
             if not name.endswith('.jar') or 'sources' in name or 'javadoc' in name:
                 continue
+            if '-%s-' % props['minecraft_version_label'] not in name:
+                continue
+            if loader in jars:
+                problems.append('%s has more than one %s jar in build/libs' % (loader, band))
             found += 1
             jars[loader] = os.path.join(libs, name)
-            audit(jars[loader], loader, problems)
+            audit(jars[loader], loader, problems, band, props)
 
     config_classes_match(jars, problems)
     config_annotations_match(problems)

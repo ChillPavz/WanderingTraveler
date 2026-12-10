@@ -20,6 +20,21 @@ plugins {
     id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
 }
 
+// THE BAND SWITCH. -Pmc=<band> loads versions/<band>.properties (default 26.x) and hands every
+// key to every project, so bare references like minecraft_version resolve as before.
+def band = providers.gradleProperty('mc').getOrElse('26.x')
+def bandFile = file("versions/${band}.properties")
+if (!bandFile.exists()) {
+    def known = file('versions').list().findAll { it.endsWith('.properties') }.collect { it - '.properties' }.sort()
+    throw new GradleException("Unknown Minecraft band '${band}' (-Pmc). Known: ${known.join(', ')}")
+}
+def bandProps = new Properties()
+bandFile.withInputStream { bandProps.load(it) }
+gradle.beforeProject { p ->
+    bandProps.each { key, value -> p.ext.set(key as String, value) }
+}
+logger.lifecycle("Wandering Traveler, Minecraft band ${band} (${bandProps.minecraft_version}; eras ${bandProps.eras})")
+
 // This should match the folder name of the project, or else IDEA may complain (see https://youtrack.jetbrains.com/issue/IDEA-317606)
 rootProject.name = 'WanderingTraveler'
 includeBuild('build-logic')

@@ -6,13 +6,8 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import org.joml.Matrix3x2fStack;
-
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 
 /**
  * Draws the current title. Shared by both loaders; only the hook differs.
@@ -25,41 +20,39 @@ public final class TitleRenderer {
     /** Kept clear of the screen edge, in GUI-scaled pixels. */
     private static final int EDGE_MARGIN = 8;
 
-    /**
-     * {@code GuiGraphicsExtractor.blit(RenderPipeline, Identifier, int x, int y, float u,
-     * float v, int width, int height, int textureWidth, int textureHeight, int argb)},
-     * found once by reflection, and the pipeline to pass it.
-     *
-     * <p><b>WHY REFLECTION: ONE JAR SERVES 26.1 TO 26.3, AND 26.3 MOVED THE TYPE.</b>
-     * {@code RenderPipeline} is {@code com.mojang.blaze3d.pipeline} on 26.1 and 26.2,
-     * {@code com.mojang.renderpearl.api.pipeline} on 26.3 (and back again on the 26.4
-     * snapshots), so a direct call compiled here names the 26.2 class and throws
-     * {@code NoSuchMethodError} on 26.3. The method's name and every other parameter are
-     * the same on all of them, so the type is taken from the {@code GUI_TEXTURED} field
-     * itself and never written down. 26.x is not obfuscated, so the name is stable.
-     *
-     * <p>DEGRADE, NEVER CRASH: if the lookup or a call fails, it logs once and every
-     * title from then on draws as plain text.
-     */
-    private static Method blit;
-    private static Object pipeline;
-    private static boolean blitLookedUp;
-
     private TitleRenderer() {
     }
 
+    /**
+     * The HUD hook on 26.1 to 26.3: Fabric's {@code HudElement} and NeoForge's
+     * {@code GuiLayer} pass the extractor and a {@code DeltaTracker}.
+     */
     public static void render(GuiGraphicsExtractor gfx, DeltaTracker delta) {
+        render(gfx, delta.getGameTimeDeltaPartialTick(false));
+    }
+
+    /**
+     * The HUD hook on 26.4, where both loaders dropped the {@code DeltaTracker}. Both
+     * overloads exist in every band so the loaders' {@code TitleRenderer::render} fits
+     * whichever shape the band has. NOT {@code gfx.partialTicks()}: on 26.4 that returns the
+     * frame's tick delta, not the partial tick.
+     */
+    public static void render(GuiGraphicsExtractor gfx) {
+        render(gfx, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
+    }
+
+    private static void render(GuiGraphicsExtractor gfx, float partialTick) {
         // DEGRADE, NEVER CRASH. This runs every frame inside somebody else's render
         // pass; a title that fails to draw is a cosmetic loss, an exception here is not.
         try {
-            draw(gfx, delta);
+            draw(gfx, partialTick);
         } catch (Throwable t) {
             TitleState.clear();
             Constants.LOG.error("Title render failed, clearing it", t);
         }
     }
 
-    private static void draw(GuiGraphicsExtractor gfx, DeltaTracker delta) {
+    private static void draw(GuiGraphicsExtractor gfx, float partialTick) {
         if (!TravelerConfig.enabled || !TitleState.isShowing()) {
             return;
         }
@@ -70,7 +63,7 @@ public final class TitleRenderer {
         // has moved somewhere else rather than disappeared.
         Minecraft minecraft = Minecraft.getInstance();
 
-        float alpha = TitleState.alpha(delta.getGameTimeDeltaPartialTick(false));
+        float alpha = TitleState.alpha(partialTick);
         if (alpha <= 0.0F) {
             return;
         }
@@ -81,7 +74,7 @@ public final class TitleRenderer {
 
         // Both the artwork and the text are measured in FONT UNITS here, so the anchor
         // and the size bands work on the same numbers whichever path is in play.
-        if (artwork != null && !blitAvailable()) {
+        if (artwork != null && !GuiBlit.available()) {
             artwork = null;
         }
         int width = artwork != null ? artwork.widthUnits() : font.width(text);
@@ -129,7 +122,8 @@ public final class TitleRenderer {
             // colour option could only darken it; only the alpha is the fade.
             float unit = TitleImages.HEIGHT_UNITS / (float) artwork.height();
             pose.scale(unit, unit);
-            drawImage(gfx, artwork, opacity | 0xFFFFFF);
+            GuiBlit.draw(gfx, artwork.texture(), artwork.width(), artwork.height(),
+                    opacity | 0xFFFFFF);
             pose.popMatrix();
             return;
         }
@@ -143,35 +137,5 @@ public final class TitleRenderer {
         }
         gfx.text(font, text, 0, 0, opacity | rgb, false);
         pose.popMatrix();
-    }
-
-    private static boolean blitAvailable() {
-        if (!blitLookedUp) {
-            blitLookedUp = true;
-            try {
-                Field field = RenderPipelines.class.getField("GUI_TEXTURED");
-                Method method = GuiGraphicsExtractor.class.getMethod("blit", field.getType(),
-                        Identifier.class, int.class, int.class, float.class, float.class,
-                        int.class, int.class, int.class, int.class, int.class);
-                pipeline = field.get(null);
-                blit = method;
-            } catch (Throwable t) {
-                Constants.LOG.warn("No GUI blit found on this version; titles will show as "
-                        + "plain text ({})", t.toString());
-            }
-        }
-        return blit != null;
-    }
-
-    private static void drawImage(GuiGraphicsExtractor gfx, TitleArt.Entry artwork, int argb) {
-        int w = artwork.width();
-        int h = artwork.height();
-        try {
-            blit.invoke(gfx, pipeline, artwork.texture(), 0, 0, 0.0F, 0.0F, w, h, w, h, argb);
-        } catch (Throwable t) {
-            blit = null;
-            Constants.LOG.warn("Title image draw failed; titles will show as plain text "
-                    + "from now on ({})", t.toString());
-        }
     }
 }
