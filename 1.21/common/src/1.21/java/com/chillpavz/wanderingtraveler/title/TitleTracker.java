@@ -64,6 +64,8 @@ public final class TitleTracker {
 
     private static ResourceLocation lastBiome;
     private static ResourceLocation lastDimension;
+    /** The dimension whose title was just shown, until the next biome decision consumes it. */
+    private static ResourceLocation announcedDimension;
     private static boolean joinedThisSession;
 
     /**
@@ -110,6 +112,7 @@ public final class TitleTracker {
     public static void reset() {
         lastBiome = null;
         lastDimension = null;
+        announcedDimension = null;
         joinedThisSession = false;
         hiddenUnderground = false;
         wasGliding = false;
@@ -200,6 +203,7 @@ public final class TitleTracker {
             // gap than usual so the dimension can fade out before the biome arrives.
             show(dimension, "dimension." + dimension.getNamespace() + "."
                     + dimension.getPath(), false, true);
+            announcedDimension = dimension;
         }
 
         // Read before the same-biome return, because landing is the event even when the
@@ -257,6 +261,16 @@ public final class TitleTracker {
         }
         lastBiome = biome;
         hiddenUnderground = false;
+
+        // A BIOME THAT SHARES THE DIMENSION'S ID IS THE SAME PLACE (owner, Dec 2026). Advanced
+        // Mining Dimension's only biome is mining_dimension:mining, like the dimension, so the
+        // pair would show one title twice, 11 ticks apart. Only the first biome decision after
+        // a dimension title is looked at; with dimension titles off nothing is skipped.
+        ResourceLocation introducedBy = announcedDimension;
+        announcedDimension = null;
+        if (biome.equals(introducedBy)) {
+            return;
+        }
 
         // "You didn't travel anywhere." The biome you spawn into is not a discovery.
         if (firstSinceJoin && TravelerConfig.hideOnWorldJoin) {
