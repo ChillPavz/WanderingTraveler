@@ -1,4 +1,4 @@
-"""Turn the rendered Blockbench titles in `Wandering Traveler/art/` into the mod's title images.
+"""Turn the rendered Blockbench titles in `Assets/Mods/Wandering Traveler/Titles/` (the shared art library) into the mod's title images.
 
 ONE PNG PER TITLE, DRAWN AS A GUI TEXTURE
 -----------------------------------------
@@ -53,8 +53,8 @@ import sys
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-# The rendered titles live outside the repo, in Wandering Traveler/art next to the monolith.
-TITLES = os.path.join(os.path.dirname(os.path.dirname(HERE)), 'art')
+# The rendered titles live outside the repo, in the shared art library: Assets/Mods/Wandering Traveler/Titles.
+TITLES = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(HERE))), 'Assets', 'Mods', 'Wandering Traveler', 'Titles')
 MOD = os.path.join(os.path.dirname(HERE), 'shared', 'resources', 'assets', 'wanderingtraveler')
 
 # Every title is drawn this many GUI units tall (TitleImages.HEIGHT_UNITS in the mod).
