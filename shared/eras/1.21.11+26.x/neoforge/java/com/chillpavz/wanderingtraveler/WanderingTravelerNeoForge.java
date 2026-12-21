@@ -2,7 +2,6 @@ package com.chillpavz.wanderingtraveler;
 
 import com.chillpavz.wanderingtraveler.config.TravelerClothConfig;
 import com.chillpavz.wanderingtraveler.title.TitleArt;
-import com.chillpavz.wanderingtraveler.title.TitleRenderer;
 import com.chillpavz.wanderingtraveler.title.TitleTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
@@ -13,9 +12,7 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
-import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.common.NeoForge;
 
 @Mod(value = Constants.MOD_ID, dist = Dist.CLIENT)
@@ -33,11 +30,11 @@ public class WanderingTravelerNeoForge {
         container.registerExtensionPoint(IConfigScreenFactory.class,
                 (mod, parent) -> TravelerClothConfig.Plumbing.screen(parent));
 
-        // AddClientReloadListenersEvent and RegisterGuiLayersEvent are MOD bus events -
+        // AddClientReloadListenersEvent and the HUD layer event are MOD bus events -
         // both implement IModBusEvent - while ClientTickEvent is a GAME bus event.
         // Registering either on the wrong bus fails silently at runtime.
         modBus.addListener(WanderingTravelerNeoForge::onAddReloadListeners);
-        modBus.addListener(WanderingTravelerNeoForge::onRegisterGuiLayers);
+        TitleLayer.register(modBus);
         NeoForge.EVENT_BUS.addListener(WanderingTravelerNeoForge::onClientTick);
     }
 
@@ -46,14 +43,6 @@ public class WanderingTravelerNeoForge {
         // draws as the magenta box, so the mod must know what exists before it asks.
         event.addListener(Identifier.fromNamespaceAndPath(Constants.MOD_ID, "titles"),
                 (ResourceManagerReloadListener) TitleArt::reload);
-    }
-
-    private static void onRegisterGuiLayers(RegisterGuiLayersEvent event) {
-        // Below the vanilla title layer, so a /title from a datapack or another mod
-        // still draws over ours rather than being hidden by it.
-        event.registerBelow(VanillaGuiLayers.TITLE,
-                Identifier.fromNamespaceAndPath(Constants.MOD_ID, "biome_title"),
-                TitleRenderer::render);
     }
 
     private static void onClientTick(ClientTickEvent.Post event) {
