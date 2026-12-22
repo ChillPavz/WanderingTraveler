@@ -1,15 +1,20 @@
-//! Wandering Traveler for Horizon: a biome's title image fades in at the top of the screen when
-//! the player enters that biome.
-mod fade;
+//! Wandering Traveler for Horizon: a title image fades in at the top of the screen when the player
+//! enters a biome or a dimension.
+mod title_state;
 mod titles;
+mod tracker;
+mod world;
 
 use std::sync::Mutex;
 
-use fade::Fade;
 use mod_api::{
-    ClientHost, ClientTickPostEvent, GuiDraw, GuiLayer, GuiLayerDrawEvent, GuiLayerPlacement,
-    Hooks, Identifier, RegisterGuiLayersEvent, RegistrationContext, RenderFramePreEvent,
+    ClientHost, ClientPlayerLoggingOutEvent, ClientTickPostEvent, GuiDraw, GuiLayer,
+    GuiLayerDrawEvent, GuiLayerPlacement, Hooks, Identifier, RegisterGuiLayersEvent,
+    RegistrationContext, RenderFramePreEvent,
 };
+use title_state::TitleState;
+use tracker::Tracker;
+use world::ClientWorld;
 
 const LAYER: &str = "wanderingtraveler:title";
 
@@ -28,8 +33,9 @@ pub struct Title {
 }
 
 impl Title {
-    fn of(biome: &str) -> Option<&'static Title> {
-        titles::TITLES.iter().find(|title| title.id == biome)
+    /// The title of a biome or a dimension.
+    fn of(id: &str) -> Option<&'static Title> {
+        titles::TITLES.iter().find(|title| title.id == id)
     }
 
     /// `[x, y, w, h]` on a screen `width` GUI pixels wide: centred, smaller only when it would
@@ -49,45 +55,12 @@ impl Title {
     }
 }
 
-/// Where the player was last tick, and the title that is showing.
 #[derive(Default)]
 struct State {
-    dimension: Option<&'static str>,
-    biome: Option<String>,
-    title: Option<&'static Title>,
-    fade: Fade,
+    tracker: Tracker,
+    titles: TitleState,
     partial: f32,
     draw_failed: bool,
-}
-
-impl State {
-    /// The player stands in `biome`; true when that is a new biome with a title of its own.
-    fn enter(&mut self, dimension: &'static str, biome: String) -> bool {
-        if self.dimension != Some(dimension) {
-            // A title of the world just left has nothing to say about this one.
-            self.leave();
-            self.dimension = Some(dimension);
-        }
-        if self.biome.as_ref() == Some(&biome) {
-            return false;
-        }
-        let title = Title::of(&biome);
-        self.biome = Some(biome);
-        // A title on screen always plays to its end; coming back during it does not restart it.
-        if title.is_none() || !self.fade.is_gone() {
-            return false;
-        }
-        self.title = title;
-        self.fade.start();
-        true
-    }
-
-    fn leave(&mut self) {
-        self.dimension = None;
-        self.biome = None;
-        self.title = None;
-        self.fade = Fade::default();
-    }
 }
 
 #[derive(Default)]
@@ -101,15 +74,6 @@ impl WanderingTraveler {
     }
 }
 
-/// The biome at the player's feet. None for a chunk that has not arrived yet.
-fn biome_here(host: &dyn ClientHost) -> Option<String> {
-    let [x, y, z] = host.local_player()?.entity().position(host)?;
-    let block = [x, y, z].map(|v| v.floor() as i32);
-    host.client_session()
-        .client_level()?
-        .client_biome(host, block)
-}
-
 #[mod_api::horizon_mod]
 impl Hooks for WanderingTraveler {
     fn register_gui_layers(&self, _: &RegistrationContext, event: &mut RegisterGuiLayersEvent<'_>) {
@@ -120,21 +84,22 @@ impl Hooks for WanderingTraveler {
     }
 
     fn client_tick_post(&self, host: &mut dyn ClientHost, _: &mut ClientTickPostEvent) {
-        let mut state = self.state();
-        state.fade.tick();
-        if host.client_session().client_level().is_none() {
-            state.leave();
-            return;
+        let state = &mut *self.state();
+        state.titles.tick();
+        // No level is a portal as often as it is the title screen, so nothing is forgotten here.
+        if let Some(world) = ClientWorld::new(host) {
+            state.tracker.tick(&world, &mut state.titles);
         }
-        let Some(biome) = biome_here(host) else {
-            return;
-        };
-        if state.enter(host.dimension(), biome) {
-            eprintln!(
-                "[wanderingtraveler] title for {}",
-                state.biome.as_deref().unwrap_or_default()
-            );
-        }
+    }
+
+    fn client_player_logging_out(
+        &self,
+        _: &mut dyn ClientHost,
+        _: &mut ClientPlayerLoggingOutEvent,
+    ) {
+        let state = &mut *self.state();
+        state.tracker.clear();
+        state.titles.clear();
     }
 
     fn render_frame_pre(&self, _: &mut dyn ClientHost, event: &mut RenderFramePreEvent) {
@@ -146,10 +111,10 @@ impl Hooks for WanderingTraveler {
             return;
         }
         let mut state = self.state();
-        let Some(title) = state.title else {
+        let Some((title, alpha)) = state.titles.visible(state.partial) else {
             return;
         };
-        let opacity = (state.fade.alpha(state.partial) * 255.0).round() as u32;
+        let opacity = (alpha * 255.0).round() as u32;
         if opacity == 0 || state.draw_failed {
             return;
         }
@@ -183,43 +148,6 @@ impl Hooks for WanderingTraveler {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    const OVERWORLD: &str = "minecraft:overworld";
-
-    fn play_out(state: &mut State) {
-        while !state.fade.is_gone() {
-            state.fade.tick();
-        }
-    }
-
-    #[test]
-    fn a_title_starts_on_entering_its_biome_and_not_while_standing_in_it() {
-        let mut state = State::default();
-        assert!(state.enter(OVERWORLD, "minecraft:plains".into()));
-        play_out(&mut state);
-        assert!(!state.enter(OVERWORLD, "minecraft:plains".into()));
-        assert!(!state.enter(OVERWORLD, "somemod:no_title".into()));
-        assert!(state.enter(OVERWORLD, "minecraft:plains".into()));
-    }
-
-    #[test]
-    fn stepping_out_and_back_does_not_restart_a_title() {
-        let mut state = State::default();
-        assert!(state.enter(OVERWORLD, "minecraft:plains".into()));
-        (0..4).for_each(|_| state.fade.tick());
-        state.enter(OVERWORLD, "somemod:no_title".into());
-        assert!(!state.enter(OVERWORLD, "minecraft:plains".into()));
-        assert_eq!(state.fade.alpha(1.0), 0.5);
-    }
-
-    #[test]
-    fn changing_dimension_drops_the_title() {
-        let mut state = State::default();
-        state.enter(OVERWORLD, "minecraft:plains".into());
-        state.enter("minecraft:the_nether", "somemod:no_title".into());
-        assert!(state.fade.is_gone());
-        assert_eq!(state.title, None);
-    }
 
     #[test]
     fn a_title_is_centred_and_shrinks_only_when_it_does_not_fit() {

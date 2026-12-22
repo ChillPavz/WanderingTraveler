@@ -11,8 +11,8 @@ USAGE (from anywhere)
     py -3 tools/build.py run -- ...   # copy, then any other mod tool command
     py -3 tools/build.py --sync       # copy only
 """
+import hashlib
 import importlib.util
-import io
 import json
 import os
 import shutil
@@ -28,8 +28,8 @@ JAVA = os.path.join(os.path.dirname(MOD), 'wanderingtraveler-monolith')
 JAVA_ASSETS = os.path.join(JAVA, 'shared', 'resources', 'assets', 'wanderingtraveler')
 IMAGES = os.path.join(MOD, 'assets', 'wanderingtraveler', 'textures', 'title')
 
-# '<namespace>/<name>' of every title this edition ships.
-SHIPPED = ['minecraft/plains']
+# Vanilla titles for places the pinned game does not have yet.
+NOT_YET = {'ice_caves'}  # 26.4
 
 
 def java_titles():
@@ -53,21 +53,35 @@ def write(path, data):
     print('wrote', os.path.relpath(path, MOD))
 
 
+def title_image(make, source):
+    """The PNG as shipped. Kept by content, because optimising a PNG again takes seconds."""
+    with open(source, 'rb') as f, open(make.__file__, 'rb') as rules:
+        name = hashlib.sha256(f.read() + rules.read()).hexdigest() + '.png'
+    kept = os.path.join(MOD, 'target', 'titles', name)
+    if not os.path.isfile(kept):
+        image, _ = make.scaled(make.trim(Image.open(source).convert('RGBA')))
+        os.makedirs(os.path.dirname(kept), exist_ok=True)
+        image.save(kept + '.part', 'PNG', optimize=True)
+        os.replace(kept + '.part', kept)
+    with open(kept, 'rb') as f:
+        return f.read()
+
+
 def sync():
     make = java_titles()
     rows, keep = [], set()
-    for key in sorted(SHIPPED):
+    # Vanilla titles sit at the top of the art folder, another mod's in a folder of its own.
+    names = {f[:-4] for f in os.listdir(make.TITLES) if f.endswith('.png')} - NOT_YET
+    for key in sorted('minecraft/' + name for name in names):
         ns, name = key.split('/')
-        # A vanilla title sits at the top of the art folder, another mod's in its namespace.
-        source = os.path.join(make.TITLES, *([] if ns == 'minecraft' else [ns]), name + '.png')
-        image, _ = make.scaled(make.trim(Image.open(source).convert('RGBA')))
-        out = io.BytesIO()
-        image.save(out, 'PNG', optimize=True)
+        source = os.path.join(make.TITLES, name + '.png')
         target = os.path.join(IMAGES, ns, name + '.png')
-        write(target, out.getvalue())
+        write(target, title_image(make, source))
+        with Image.open(target) as image:
+            size = image.size
         keep.add(os.path.normcase(target))
         rows.append('    Title {\n        id: "%s:%s",\n        texture: "wanderingtraveler:textures/title/%s.png",\n'
-                    '        width: %d,\n        height: %d,\n    },\n' % (ns, name, key, *image.size))
+                    '        width: %d,\n        height: %d,\n    },\n' % (ns, name, key, *size))
     for folder, _, files in os.walk(IMAGES):
         for f in files:
             path = os.path.join(folder, f)
