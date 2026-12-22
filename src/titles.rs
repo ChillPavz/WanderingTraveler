@@ -4,6 +4,18 @@ use crate::Title;
 #[rustfmt::skip]
 pub const TITLES: &[Title] = &[
     Title {
+        id: "eternal_starlight:starlight",
+        texture: "wanderingtraveler:textures/title/eternal_starlight/starlight.png",
+        width: 1571,
+        height: 288,
+    },
+    Title {
+        id: "lostcities:lostcity",
+        texture: "wanderingtraveler:textures/title/lostcities/lostcity.png",
+        width: 2008,
+        height: 249,
+    },
+    Title {
         id: "minecraft:badlands",
         texture: "wanderingtraveler:textures/title/minecraft/badlands.png",
         width: 1520,
@@ -410,5 +422,41 @@ pub const TITLES: &[Title] = &[
         texture: "wanderingtraveler:textures/title/minecraft/wooded_badlands.png",
         width: 2037,
         height: 210,
+    },
+    Title {
+        id: "mythicupgrades:cold_mythic_caves",
+        texture: "wanderingtraveler:textures/title/mythicupgrades/cold_mythic_caves.png",
+        width: 2048,
+        height: 202,
+    },
+    Title {
+        id: "mythicupgrades:mythic_barrens",
+        texture: "wanderingtraveler:textures/title/mythicupgrades/mythic_barrens.png",
+        width: 2048,
+        height: 233,
+    },
+    Title {
+        id: "mythicupgrades:mythic_rifts",
+        texture: "wanderingtraveler:textures/title/mythicupgrades/mythic_rifts.png",
+        width: 2034,
+        height: 288,
+    },
+    Title {
+        id: "mythicupgrades:warm_mythic_caves",
+        texture: "wanderingtraveler:textures/title/mythicupgrades/warm_mythic_caves.png",
+        width: 2038,
+        height: 191,
+    },
+    Title {
+        id: "the_bumblezone:the_bumblezone",
+        texture: "wanderingtraveler:textures/title/the_bumblezone/the_bumblezone.png",
+        width: 2012,
+        height: 227,
+    },
+    Title {
+        id: "undergarden:undergarden",
+        texture: "wanderingtraveler:textures/title/undergarden/undergarden.png",
+        width: 2014,
+        height: 213,
     },
 ];

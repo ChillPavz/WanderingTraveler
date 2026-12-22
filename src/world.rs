@@ -1,5 +1,5 @@
 //! The tracker's questions, answered by the running client.
-use mod_api::{ClientHost, Heightmap, HostBlockStates, LevelRef, StateCollision};
+use mod_api::{ClientHost, Heightmap, HostBlockStates, LevelRef, LivingRef, StateCollision};
 
 use crate::tracker::World;
 
@@ -49,6 +49,17 @@ impl World for ClientWorld<'_> {
 
     fn biome(&self, pos: [i32; 3]) -> Option<String> {
         self.level.client_biome(self.host, pos)
+    }
+
+    fn gliding(&self) -> bool {
+        self.host
+            .local_player()
+            .and_then(|player| LivingRef::new(player.entity()).is_gliding(self.host))
+            .unwrap_or(false)
+    }
+
+    fn translate(&self, key: &str) -> Option<String> {
+        self.host.translate(key)
     }
 
     fn has_sky(&self) -> bool {

@@ -3,7 +3,7 @@
 Nothing under assets/, icon.png or src/titles.rs is edited by hand:
   - title images come from the art library, trimmed and scaled by the Java repo's own
     make_titles.py, so both editions ship the same picture;
-  - icon.png exists only in the Java repo and is copied from there;
+  - icon.png and the settings' texts exist only in the Java repo and are copied from there;
   - src/titles.rs is the table of the copied images and their sizes.
 
 USAGE (from anywhere)
@@ -15,6 +15,7 @@ import hashlib
 import importlib.util
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -30,6 +31,26 @@ IMAGES = os.path.join(MOD, 'assets', 'wanderingtraveler', 'textures', 'title')
 
 # Vanilla titles for places the pinned game does not have yet.
 NOT_YET = {'ice_caves'}  # 26.4
+
+# Titles of the mods whose Horizon port has the place, read out of each port's own package.
+# The Java edition supports more: a title here promises that the place can be visited.
+MODDED = [
+    'eternal_starlight/starlight',
+    'lostcities/lostcity',
+    'mythicupgrades/cold_mythic_caves',
+    'mythicupgrades/mythic_barrens',
+    'mythicupgrades/mythic_rifts',
+    'mythicupgrades/warm_mythic_caves',
+    'the_bumblezone/the_bumblezone',
+    'undergarden/undergarden',
+]
+
+# The Java settings screen's texts that this edition does not use, or says differently.
+JAVA_TEXT = 'text.autoconfig.wanderingtraveler.'
+UNUSED = {'show_tooltips', 'never_show_these_biomes'}
+OWN_TEXT = {
+    'wanderingtraveler.setting.plain_text_shadow_colour.tooltip': 'Only used when the setting above is off.',
+}
 
 
 def java_titles():
@@ -67,14 +88,36 @@ def title_image(make, source):
         return f.read()
 
 
+def language():
+    """The settings' names, from the Java edition's language file, under this edition's keys."""
+    with open(os.path.join(JAVA_ASSETS, 'lang', 'en_us.json'), encoding='utf-8') as f:
+        java = json.load(f)
+    texts = {}
+    for key, text in java.items():
+        if not key.startswith(JAVA_TEXT):
+            texts[key] = text
+            continue
+        kind, _, rest = key[len(JAVA_TEXT):].partition('.')
+        name, _, tooltip = rest.partition('.')
+        name = re.sub('([A-Z])', r'_\1', name).lower()
+        if kind == 'category':
+            texts['wanderingtraveler.category.' + name] = text
+        elif kind == 'option' and name not in UNUSED:
+            ours = 'wanderingtraveler.setting.' + name + ('.tooltip' if tooltip else '')
+            # Java writes a tooltip as several lines; here it is one text, wrapped by the page.
+            texts[ours] = texts[ours] + ' ' + text if ours in texts else text
+    texts.update(OWN_TEXT)
+    return json.dumps(texts, ensure_ascii=False, indent=2) + '\n'
+
+
 def sync():
     make = java_titles()
     rows, keep = [], set()
     # Vanilla titles sit at the top of the art folder, another mod's in a folder of its own.
     names = {f[:-4] for f in os.listdir(make.TITLES) if f.endswith('.png')} - NOT_YET
-    for key in sorted('minecraft/' + name for name in names):
+    for key in sorted(['minecraft/' + name for name in names] + MODDED):
         ns, name = key.split('/')
-        source = os.path.join(make.TITLES, name + '.png')
+        source = os.path.join(make.TITLES, '' if ns == 'minecraft' else ns, name + '.png')
         target = os.path.join(IMAGES, ns, name + '.png')
         write(target, title_image(make, source))
         with Image.open(target) as image:
@@ -91,6 +134,7 @@ def sync():
     write(os.path.join(MOD, 'src', 'titles.rs'),
           ('//! Written by tools/build.py from the title images. Do not edit.\nuse crate::Title;\n\n'
            '#[rustfmt::skip]\npub const TITLES: &[Title] = &[\n%s];\n' % ''.join(rows)).encode())
+    write(os.path.join(MOD, 'assets', 'wanderingtraveler', 'lang', 'en_us.json'), language().encode())
     with open(os.path.join(JAVA_ASSETS, 'icon.png'), 'rb') as f:
         write(os.path.join(MOD, 'icon.png'), f.read())
 
