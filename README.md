@@ -1,0 +1,98 @@
+# Wandering Traveler for Horizon
+
+An RPG-style title when you enter a new biome or dimension, drawn as hand made 3D artwork rather
+than as plain text. This is the edition for [Horizon](https://gitlab.com/horizon-rust/horizon),
+written in Rust as a native mod. The Java edition is on the `main` branch.
+
+| | |
+|---|---|
+| Horizon | Made for the 20 December 2026 nightly (`c666da0`), which plays Minecraft 26.3 |
+| Environment | Client only |
+| Dependencies | None |
+| Licence | All Rights Reserved, with a written permission for Horizon, see [Licence](#licence) |
+
+An original mod. Not a fork or a port of any other project.
+
+## Titles
+
+68 hand made titles for vanilla: the Overworld, Nether and End biomes of Minecraft 26.3, plus the
+Overworld, the Nether and the End themselves.
+
+Four more for dimensions of other Horizon mods:
+
+| Mod | Title |
+|---|---|
+| The Undergarden | The Undergarden |
+| Eternal Starlight | Starlight |
+| The Bumblezone | The Bumblezone |
+| The Lost Cities | The Lost Cities |
+
+The four biomes of Mythic Upgrades have their artwork here too, but the Horizon version of that mod
+does not generate them in the world yet (as of its version 0.2.0).
+
+A biome or dimension without artwork is announced as plain text, with its name in the language the
+game is set to, or a name made from its id when it has no translation.
+
+A resource pack cannot add titles to this edition yet. The Java edition can do that.
+
+## When a title shows
+
+- A biome counts as entered three blocks in, so walking along a border does not start a title.
+- After a portal, the dimension is announced first and the biome after it.
+- Crossing several borders quickly shows the first title and then the place you ended up in.
+- Underground, a biome that also exists at the surface stays quiet until you climb out. Cave biomes
+  show.
+
+All of this can be changed in the settings.
+
+## Settings
+
+27 settings in six categories, in **Options > Mods > Wandering Traveler > Config**. They cover the
+size and position of titles, the colours of plain text, the timing, and when a title is shown or
+skipped. A change applies at once.
+
+Places that should never be announced go in `config/wanderingtraveler-never-show.txt`, one biome or
+dimension id per line. Saving the file applies it.
+
+## What was tested
+
+On Windows, in single player:
+
+- The vanilla rules above, the settings page, and the list of places never announced.
+- The four dimensions in the table, with The Undergarden 0.2.22, Eternal Starlight 0.2.23, The
+  Bumblezone 0.1.8, The Lost Cities 0.1.76, Mythic Upgrades 0.2.0, Regions Unexplored 0.5.12 and
+  TerraForged 0.2.0-preview.1 in one game.
+
+Those mods are made for older Horizon builds than this one. For the test, copies of them were
+adapted to this build, so the published versions may not run beside this mod until they are updated.
+
+Multiplayer servers, Linux and macOS have not been tested.
+
+## Building
+
+With Horizon's mod tool, `cargo horizon-mod`:
+
+```
+cargo horizon-mod build
+```
+
+On Windows the compiled files need the Rust toolchain of the Horizon launcher
+(`horizon-launcher rust install`). The unit tests run with `cargo test` once the tool has fetched the
+SDK.
+
+The images, the icon, the language file and `src/titles.rs` are generated from the Java edition and
+its artwork by `tools/build.py`. They are committed, so building does not need that script.
+
+| Path | What it holds |
+|---|---|
+| `src/lib.rs` | The hooks, and drawing a title |
+| `src/tracker.rs` | When the player has arrived somewhere |
+| `src/title_state.rs` | Fading, and the title that waits its turn |
+| `src/settings.rs` | The settings page and the text file |
+| `src/world.rs` | What the tracker reads from the game |
+
+## Licence
+
+All rights reserved, see [LICENSE](LICENSE). [GRANT.md](GRANT.md) gives the Horizon project
+permission to host, review and distribute the mod, and players permission to have their launcher
+compile it for their own use. Modpacks may include an unmodified package.

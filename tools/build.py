@@ -33,7 +33,8 @@ IMAGES = os.path.join(MOD, 'assets', 'wanderingtraveler', 'textures', 'title')
 NOT_YET = {'ice_caves'}  # 26.4
 
 # Titles of the mods whose Horizon port has the place, read out of each port's own package.
-# The Java edition supports more: a title here promises that the place can be visited.
+# The Java edition supports more. Mythic Upgrades' port has its biomes but does not generate them
+# yet (0.2.0), so the README does not count them.
 MODDED = [
     'eternal_starlight/starlight',
     'lostcities/lostcity',
