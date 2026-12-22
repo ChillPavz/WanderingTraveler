@@ -107,7 +107,7 @@ copied, retextured or reused, but the mechanism above is yours to use and needs 
 
 ## Configuration
 
-27 settings in six categories, reachable from the mods list on every loader, and stored in
+29 settings in six categories, reachable from the mods list on every loader, and stored in
 `config/wanderingtraveler.json`.
 
 | Category | What is in it |
