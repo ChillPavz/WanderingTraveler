@@ -178,6 +178,12 @@ pub const TITLES: &[Title] = &[
         height: 288,
     },
     Title {
+        id: "minecraft:ice_caves",
+        texture: "wanderingtraveler:textures/title/minecraft/ice_caves.png",
+        width: 1482,
+        height: 288,
+    },
+    Title {
         id: "minecraft:ice_spikes",
         texture: "wanderingtraveler:textures/title/minecraft/ice_spikes.png",
         width: 1581,

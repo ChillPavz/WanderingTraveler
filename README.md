@@ -6,7 +6,7 @@ written in Rust as a native mod. The Java edition is on the `main` branch.
 
 | | |
 |---|---|
-| Horizon | Made for the 20 December 2026 nightly (`c666da0`), which plays Minecraft 26.3 |
+| Horizon | Made for the 23 December 2026 nightly (`fe2aeab`), which plays Minecraft 26.4.1 |
 | Environment | Client only |
 | Dependencies | None |
 | Licence | All Rights Reserved, with a written permission for Horizon, see [Licence](#licence) |
@@ -15,7 +15,7 @@ An original mod. Not a fork or a port of any other project.
 
 ## Titles
 
-68 hand made titles for vanilla: the Overworld, Nether and End biomes of Minecraft 26.3, plus the
+69 hand made titles for vanilla: the Overworld, Nether and End biomes of Minecraft 26.4.1, plus the
 Overworld, the Nether and the End themselves.
 
 Four more for dimensions of other Horizon mods:
@@ -56,15 +56,18 @@ dimension id per line. Saving the file applies it.
 
 ## What was tested
 
-On Windows, in single player:
+On Windows, in single player, on Minecraft 26.4.1:
 
-- The vanilla rules above, the settings page, and the list of places never announced.
-- The four dimensions in the table, with The Undergarden 0.2.22, Eternal Starlight 0.2.23, The
-  Bumblezone 0.1.8, The Lost Cities 0.1.76, Mythic Upgrades 0.2.0, Regions Unexplored 0.5.12 and
-  TerraForged 0.2.0-preview.1 in one game.
+- The artwork of five vanilla titles: Plains, Desert, Ice Caves, the Nether and the End.
+- The rules above for borders, portals and caves.
+- The settings page: artwork, biome titles and dimension titles switched off while playing. Also the
+  list of places never announced.
+- The titles for other mods, with stand-in dimensions and biomes that use the same ids.
 
-Those mods are made for older Horizon builds than this one. For the test, copies of them were
-adapted to this build, so the published versions may not run beside this mod until they are updated.
+The other mods themselves had no version for Minecraft 26.4.1 on 24 December 2026. Their titles were
+tested on Minecraft 26.3, with copies of the mods adapted to the build this mod used then: The
+Undergarden 0.2.22, Eternal Starlight 0.2.23, The Bumblezone 0.1.8, The Lost Cities 0.1.76, and three
+of the four biomes of Mythic Upgrades 0.2.0.
 
 Multiplayer servers, Linux and macOS have not been tested.
 

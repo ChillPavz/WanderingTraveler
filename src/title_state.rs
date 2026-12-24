@@ -260,12 +260,12 @@ mod tests {
 
     /// Titles by name, under settings a test may change.
     #[derive(Default)]
-    struct Screen {
+    struct Display {
         titles: TitleState,
         set: Settings,
     }
 
-    impl Screen {
+    impl Display {
         fn biome(&mut self, name: &str) {
             self.titles.show(entry(name, Kind::Biome), &self.set);
         }
@@ -308,7 +308,7 @@ mod tests {
 
     #[test]
     fn a_title_fades_in_holds_and_fades_out() {
-        let mut screen = Screen::default();
+        let mut screen = Display::default();
         screen.biome("a");
         assert_eq!(screen.now(), at("a", 0.0));
         let played = screen.play(70);
@@ -322,7 +322,7 @@ mod tests {
 
     #[test]
     fn a_frame_sits_between_its_two_ticks() {
-        let mut screen = Screen::default();
+        let mut screen = Display::default();
         screen.biome("a");
         screen.play(1);
         assert_eq!(screen.titles.visible(0.5).unwrap().1, 0.0625);
@@ -330,7 +330,7 @@ mod tests {
 
     #[test]
     fn a_waiting_biome_shortens_the_hold_and_the_newest_one_wins() {
-        let mut screen = Screen::default();
+        let mut screen = Display::default();
         for name in ["a", "b", "c"] {
             screen.biome(name);
         }
@@ -345,7 +345,7 @@ mod tests {
 
     #[test]
     fn a_dimension_plays_whole_and_the_biome_follows_after_a_pause() {
-        let mut screen = Screen::default();
+        let mut screen = Display::default();
         screen.dimension("a");
         screen.biome("b");
         let played = screen.play(140);
@@ -358,7 +358,7 @@ mod tests {
 
     #[test]
     fn coming_back_lets_the_title_play_on_alone() {
-        let mut screen = Screen::default();
+        let mut screen = Display::default();
         screen.biome("a");
         screen.play(4);
         screen.biome("b");
@@ -371,7 +371,7 @@ mod tests {
 
     #[test]
     fn only_a_waiting_biome_is_dropped() {
-        let mut screen = Screen::default();
+        let mut screen = Display::default();
         screen.biome("a");
         screen.biome("b");
         screen.titles.drop_waiting(&screen.set);
@@ -384,7 +384,7 @@ mod tests {
 
     #[test]
     fn the_times_are_the_players() {
-        let mut screen = Screen::default();
+        let mut screen = Display::default();
         (screen.set.fade_in, screen.set.hold, screen.set.fade_out) = (4, 10, 2);
         screen.biome("a");
         let played = screen.play(30);
@@ -400,7 +400,7 @@ mod tests {
     #[test]
     fn fades_are_hurried_only_when_asked() {
         for (faster, in_and_out) in [(false, [8, 16]), (true, [3, 6])] {
-            let mut screen = Screen::default();
+            let mut screen = Display::default();
             screen.set.faster_fades = faster;
             screen.biome("a");
             screen.play(20);
@@ -416,7 +416,7 @@ mod tests {
     #[test]
     fn leaving_for_a_place_not_announced_ends_the_title_only_when_asked() {
         for (ends, full) in [(false, 41), (true, 21)] {
-            let mut screen = Screen::default();
+            let mut screen = Display::default();
             screen.set.end_when_leaving = ends;
             screen.biome("a");
             screen.titles.return_to("b", &screen.set);
@@ -434,7 +434,7 @@ mod tests {
 
     #[test]
     fn a_hold_shorter_than_the_least_one_is_cut_like_any_other() {
-        let mut screen = Screen::default();
+        let mut screen = Display::default();
         (screen.set.faster_fades, screen.set.hold) = (true, 5);
         screen.biome("a");
         screen.play(10);
@@ -445,7 +445,7 @@ mod tests {
 
     #[test]
     fn a_biome_behind_a_dimension_is_never_hurried() {
-        let mut screen = Screen::default();
+        let mut screen = Display::default();
         screen.set.faster_fades = true;
         screen.dimension("a");
         screen.biome("b");

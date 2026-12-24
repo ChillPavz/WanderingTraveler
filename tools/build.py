@@ -30,7 +30,7 @@ JAVA_ASSETS = os.path.join(JAVA, 'shared', 'resources', 'assets', 'wanderingtrav
 IMAGES = os.path.join(MOD, 'assets', 'wanderingtraveler', 'textures', 'title')
 
 # Vanilla titles for places the pinned game does not have yet.
-NOT_YET = {'ice_caves'}  # 26.4
+NOT_YET = set()
 
 # Titles of the mods whose Horizon port has the place, read out of each port's own package.
 # The Java edition supports more. Mythic Upgrades' port has its biomes but does not generate them
@@ -159,8 +159,8 @@ def tool_env(tool):
         return env
     index = os.path.join(MOD, '.horizon', 'sdk', 'sdk.json')
     if not os.path.isfile(index):
-        # Any command fetches the pinned SDK, which names its Rust.
-        subprocess.check_call(tool + ['hooks', 'gui_layer_draw'], cwd=MOD, stdout=subprocess.DEVNULL)
+        # Fetch the pinned SDK first: it names its Rust. `check` prepares it on a fresh checkout.
+        subprocess.call(tool + ['check'], cwd=MOD, stdout=subprocess.DEVNULL)
     with open(index, encoding='utf-8') as f:
         name = json.load(f)['toolchain']['rust'] + '-x86_64-pc-windows-gnu'
     rust = os.path.join(env['APPDATA'], 'horizon-launcher', 'rust', name)
