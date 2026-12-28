@@ -6,7 +6,7 @@ written in Rust as a native mod. The Java edition is on the `main` branch.
 
 | | |
 |---|---|
-| Horizon | Made for the 23 December 2026 nightly (`fe2aeab`), which plays Minecraft 26.4.1 |
+| Horizon | Made for the 27 December 2026 nightly (`32847fd`), which plays Minecraft 26.4.1 |
 | Environment | Client only |
 | Dependencies | None |
 | Licence | All Rights Reserved, with a written permission for Horizon, see [Licence](#licence) |
