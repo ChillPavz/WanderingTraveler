@@ -43,6 +43,7 @@ MODDED = [
     'mythicupgrades/mythic_rifts',
     'mythicupgrades/warm_mythic_caves',
     'the_bumblezone/the_bumblezone',
+    'twilightforest/twilight_forest',
     'undergarden/undergarden',
 ]
 

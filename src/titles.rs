@@ -460,6 +460,12 @@ pub const TITLES: &[Title] = &[
         height: 227,
     },
     Title {
+        id: "twilightforest:twilight_forest",
+        texture: "wanderingtraveler:textures/title/twilightforest/twilight_forest.png",
+        width: 1974,
+        height: 229,
+    },
+    Title {
         id: "undergarden:undergarden",
         texture: "wanderingtraveler:textures/title/undergarden/undergarden.png",
         width: 2014,

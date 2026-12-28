@@ -18,7 +18,7 @@ An original mod. Not a fork or a port of any other project.
 69 hand made titles for vanilla: the Overworld, Nether and End biomes of Minecraft 26.4.1, plus the
 Overworld, the Nether and the End themselves.
 
-Four more for dimensions of other Horizon mods:
+Five more for dimensions of other Horizon mods:
 
 | Mod | Title |
 |---|---|
@@ -26,6 +26,7 @@ Four more for dimensions of other Horizon mods:
 | Eternal Starlight | Starlight |
 | The Bumblezone | The Bumblezone |
 | The Lost Cities | The Lost Cities |
+| The Twilight Forest | Twilight Forest |
 
 The four biomes of Mythic Upgrades have their artwork here too, but the Horizon version of that mod
 does not generate them in the world yet (as of its version 0.2.0).
